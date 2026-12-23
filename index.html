@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CIRCE: hurricane intensity and wind guidance (experimental)</title>
+  <meta name="description" content="Experimental, bias-corrected tropical cyclone intensity forecasts and chances of tropical-storm-force winds from CIRCE.">
+  <!-- Content security policy: scripts, styles and data only from this site; map tiles from Esri only. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://server.arcgisonline.com; connect-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <link rel="stylesheet" href="vendor/leaflet-1.9.4.css?v=ec929f1100" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H">
+  <link rel="stylesheet" href="style.css?v=b00254f33b" integrity="sha384-Mp1EuW/ELDRU6Z48EV+Tb1YPDhDJrkdDKu7oJoCByQXixxi1I2XYRYYy6UtTDWJu">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the forecast</a>
+<header class="bar">
+  <div class="brand">
+    <h1>CIRCE</h1>
+    <p class="tag">Hurricane intensity and wind guidance <span class="pill">Experimental</span></p>
+  </div>
+  <nav class="controls" aria-label="Choose a storm, forecast time and units">
+    <label for="storm">Storm</label>
+    <select id="storm"></select>
+    <div class="timepick" role="group" aria-label="Forecast time">
+      <button id="prev" type="button"><span aria-hidden="true">&lsaquo;</span> <span class="word">Earlier</span></button>
+      <label for="time" class="visually-hidden">Forecast time</label>
+      <select id="time"></select>
+      <button id="next" type="button"><span class="word">Later</span> <span aria-hidden="true">&rsaquo;</span></button>
+    </div>
+    <label for="units">Wind speed in</label>
+    <select id="units">
+      <option value="mph">mph</option>
+      <option value="kt">knots</option>
+      <option value="kmh">km/h</option>
+    </select>
+  </nav>
+</header>
+
+<main id="main" tabindex="-1">
+  <div id="past" class="notice" hidden></div>
+
+  <section class="headline card" aria-labelledby="glance-h">
+    <h2 id="glance-h">At a glance</h2>
+    <div id="headline" aria-live="polite"></div>
+  </section>
+
+  <section class="summary" id="summary" aria-label="Key numbers"></section>
+
+  <div class="grid">
+    <section class="card map-card" aria-labelledby="map-h">
+      <div class="card-head">
+        <h2 id="map-h">Where could tropical-storm-force winds reach?</h2>
+      </div>
+      <p class="how">Darker shading means a higher chance of winds of at least <span class="u-ts">39 mph</span> at
+        some point in the next 5 days. Thin blue lines are possible storm paths from the corrected ensemble forecasts.</p>
+      <fieldset class="toggles" id="map-toggles">
+        <legend class="visually-hidden">Show on the map</legend>
+        <label><input type="checkbox" data-layer="p34" checked> Wind chance</label>
+        <label><input type="checkbox" data-layer="members" checked> Possible paths</label>
+        <label><input type="checkbox" data-layer="best" checked> Observed track</label>
+        <label><input type="checkbox" data-layer="aids"> Model tracks</label>
+      </fieldset>
+      <div class="map-wrap">
+        <div id="map" role="img" aria-label="Map of the storm and forecast"></div>
+        <div id="no-active" class="map-overlay" role="status" hidden>No active tropical cyclones</div>
+      </div>
+      <div class="legend" id="p34-legend"></div>
+      <p id="point-info" class="point-info" aria-live="polite"></p>
+      <details>
+        <summary>About this map</summary>
+        <p>Each ensemble forecast (from the European and U.S. global models) gives one possible path, strength and
+          size for the storm. CIRCE corrects each one for the errors these models have made in past storms: their
+          intensity, the size of their tropical-storm-force wind field, and how often they lose a storm too early.
+          The shading is the fraction of corrected forecasts that bring winds of 34 knots (39 mph, 63 km/h) or more
+          to each spot within 5 days.</p>
+        <p>Point at the map for details. The <strong>earliest reasonable arrival</strong> is the time by which 1 in 10
+          forecasts bring tropical-storm-force winds to that spot: prepare before then. The <strong>reasonable worst
+          case</strong> is the peak sustained wind that only 1 in 10 forecasts exceed there. It comes from each
+          forecast&rsquo;s strength and wind field size with a typical wind profile, so treat it as a rough guide;
+          gusts are stronger.</p>
+      </details>
+    </section>
+
+    <section class="card int-card" aria-labelledby="int-h">
+      <div class="card-head">
+        <h2 id="int-h">How strong will it get?</h2>
+      </div>
+      <p class="how">The thick line is CIRCE&rsquo;s forecast of the strongest sustained winds. The storm should stay inside
+        the darker band about 2 times in 3, and inside the lighter band about 9 times in 10.</p>
+      <fieldset class="toggles">
+        <legend class="visually-hidden">Also show</legend>
+        <label><input type="checkbox" id="show-raw"> Uncorrected model average</label>
+        <label><input type="checkbox" id="show-aids"> Individual models</label>
+      </fieldset>
+      <div id="intensity" class="chart" role="img" aria-label="Intensity forecast chart"></div>
+      <details>
+        <summary>About this chart</summary>
+        <p>Computer models (&ldquo;aids&rdquo;) tend to make the same intensity mistakes again and again, for example
+          weakening strong storms too quickly. CIRCE looks up how each model erred in similar past situations, removes
+          that typical error, and averages the corrected models. The bands come from the spread of those past errors
+          and were checked against storms the method had not seen. Dotted lines mark the storm categories.</p>
+      </details>
+    </section>
+
+    <section class="card ens-card" aria-labelledby="ens-h">
+      <div class="card-head">
+        <h2 id="ens-h">What do the ensembles say?</h2>
+      </div>
+      <p class="how">Ensembles run a global model many times with small changes. Uncorrected, their storms are far too weak
+        (gray). After correction (color), the middle half of the forecasts fall in the darker band.</p>
+      <div class="toggles">
+        <label for="ensemble">Ensemble</label>
+        <select id="ensemble"></select>
+        <label><input type="checkbox" id="show-traces"> Each forecast</label>
+      </div>
+      <div id="ens-chart" class="chart" role="img" aria-label="Ensemble intensity chart"></div>
+      <details>
+        <summary>About this chart</summary>
+        <p>&ldquo;Multi-model&rdquo; combines every member of the European (ECMWF) and U.S. (GEFS)
+          ensembles, counting each ensemble equally however many members it has. Each member is corrected for its
+          ensemble&rsquo;s past intensity errors and its spread is widened to match how far off these ensembles have been.</p>
+      </details>
+    </section>
+
+    <section class="card table-card" aria-labelledby="tab-h">
+      <div class="card-head"><h2 id="tab-h">Forecast table</h2></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tab-h"><table id="table"></table></div>
+    </section>
+  </div>
+
+  <footer>
+    <p class="warn"><strong>This is experimental research guidance, not an official forecast.</strong> For watches,
+      warnings and official forecasts, follow your national weather service, such as the
+      <a href="https://www.nhc.noaa.gov/">National Hurricane Center</a> or the
+      <a href="https://www.metoc.navy.mil/jtwc/jtwc.html">Joint Typhoon Warning Center</a>, and local emergency officials.</p>
+    <details>
+      <summary>Words used on this page</summary>
+      <dl>
+        <dt>Sustained winds (intensity)</dt><dd>The strongest wind averaged over one minute, near the surface. Gusts are stronger.</dd>
+        <dt>Tropical-storm-force winds</dt><dd>Sustained winds of at least 34 knots (39 mph, 63 km/h).</dd>
+        <dt>Category</dt><dd>Saffir&ndash;Simpson hurricane categories 1&ndash;5 (Atlantic and eastern Pacific), typhoon
+          and super typhoon (western Pacific). Elsewhere, a hurricane-strength storm is shown with its equivalent category.</dd>
+        <dt>Likely and possible ranges</dt><dd>The forecast should land inside the likely range about 2 times in 3, and
+          inside the possible range about 9 times in 10.</dd>
+        <dt>Ensemble</dt><dd>A set of forecasts from one model, each started slightly differently to show the range of outcomes.</dd>
+        <dt>Observed track</dt><dd>Where the storm was and how strong it was, from the official best-track record.</dd>
+        <dt>Times</dt><dd>All times are UTC (Z). Hours count from the forecast time.</dd>
+      </dl>
+    </details>
+    <p>CIRCE corrects each model&rsquo;s past intensity bias, building on the IBUS method (Trabing et al. 2022,
+      <a href="https://doi.org/10.1175/WAF-D-22-0074.1">doi:10.1175/WAF-D-22-0074.1</a>) and calibrates ensemble
+      intensity, wind field size and storm survival. <span id="generated"></span></p>
+    <p class="sources">Data: model guidance and best tracks from the
+      <a href="https://ftp.nhc.noaa.gov/atcf/">National Hurricane Center</a>; European ensemble cyclone tracks from
+      <a href="https://www.ecmwf.int/en/forecasts/datasets/open-data">ECMWF open data</a> (licence
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), corrected and combined by CIRCE. ECMWF
+      and NOAA have not reviewed these products and accept no liability for them.</p>
+    <p class="copy">&copy; 2026 Ben Trabing. All rights reserved. The forecasts and data on this site may not be
+      copied, redistributed or used to train or rebuild other models without written permission. Source data stay
+      under their own terms.</p>
+  </footer>
+</main>
+
+<script src="vendor/leaflet-1.9.4.js?v=5a640ff863" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"></script>
+<script src="vendor/plotly-basic-2.35.2.min.js?v=cfb455d4e8" integrity="sha384-wQ3lfCxuvLfhHGiSdHF5+e3NZ1zNwEMd8/nII+K7VKChF9llO/OwOcn/aVRkB7az" charset="utf-8"></script>
+<script src="app.js?v=98b9f2968d" integrity="sha384-fv6k1wxd2JeOK+oYMT7WB68uAhZpYBW7nQduBaeYF4zY4IUecBIu44WgVSkbmXA2"></script>
+</body>
+</html>
