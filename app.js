@@ -132,6 +132,8 @@
     doc = null;
     $('storm').value = '';
     $('time').innerHTML = '';
+    timesFor = null;
+    fittedFor = null;
     $('time').disabled = true;
     $('prev').disabled = true;
     $('next').disabled = true;
@@ -166,29 +168,73 @@
     $('prev').disabled = sel.selectedIndex >= sel.options.length - 1;
   }
 
+  // Forecasts already fetched (promises, most recently used last) so stepping back and forth is instant
+  const docCache = new Map();
+  const DOC_CACHE_MAX = 60;
+  function fetchDoc(storm, t) {
+    const key = `${storm}/${t}`;
+    let p = docCache.get(key);
+    if (p) docCache.delete(key);
+    else {
+      p = getJSON(`data/${key}.json`);
+      p.catch(() => docCache.delete(key));
+    }
+    docCache.set(key, p);
+    if (docCache.size > DOC_CACHE_MAX) docCache.delete(docCache.keys().next().value);
+    return p;
+  }
+
+  let fittedFor = null; // storm the map view was last fitted to
+  let timesFor = null;  // storm whose times fill the time list
+  let showSeq = 0;      // only the newest request draws, whatever order the files arrive in
   async function show(storm, time) {
+    const seq = ++showSeq;
     if (!storm && !activeStorms().length) { showQuiet(); return; }
     const s = index.storms.find((x) => x.storm === storm) || activeStorms()[0] || index.storms[0];
     $('time').disabled = false;
     if ($('storm').value !== s.storm) $('storm').value = s.storm;
-    fillTimes(s.storm);
+    if (timesFor !== s.storm || $('time').options.length !== s.times.length) { fillTimes(s.storm); timesFor = s.storm; }
     const t = s.times.includes(time) ? time : s.latest;
     $('time').value = t;
     updateButtons();
     history.replaceState(null, '', `#${s.storm}/${t}`);
+    let next;
     try {
-      doc = await getJSON(`data/${s.storm}/${t}.json`);
+      next = await fetchDoc(s.storm, t);
     } catch (err) {
-      $('headline').innerHTML = `<p class="empty">Could not load this forecast (${esc(err.message)}).</p>`;
+      if (seq === showSeq) $('headline').innerHTML = `<p class="empty">Could not load this forecast (${esc(err.message)}).</p>`;
       return;
     }
-    if (!localStorage.getItem('circe-units')) {
-      unit = ['AL', 'EP', 'CP'].includes(doc.basin) ? 'mph' : 'kmh';
-      $('units').value = unit;
-    }
-    document.title = `${stormName(doc)} · CIRCE experimental guidance`;
-    setQuietParts(false);
-    drawAll();
+    if (seq !== showSeq) return;
+    // draw once per frame: holding an arrow key skips the frames it outruns instead of queueing them
+    requestAnimationFrame(() => {
+      if (seq !== showSeq) return;
+      doc = next;
+      if (!localStorage.getItem('circe-units')) {
+        unit = ['AL', 'EP', 'CP'].includes(doc.basin) ? 'mph' : 'kmh';
+        $('units').value = unit;
+      }
+      document.title = `${stormName(doc)} · CIRCE experimental guidance`;
+      setQuietParts(false);
+      drawAll();
+      prefetchAround(s, t);
+    });
+  }
+
+  // fetch the neighbouring times in the background
+  function prefetchAround(s, t) {
+    const i = s.times.indexOf(t);
+    [1, -1, 2, -2].forEach((d) => { const u = s.times[i + d]; if (u) fetchDoc(s.storm, u); });
+  }
+
+  // step through forecast times: +1 later, -1 earlier (the list runs newest first)
+  function step(dir) {
+    const sel = $('time');
+    if (sel.disabled) return;
+    const i = sel.selectedIndex - dir;
+    if (i < 0 || i >= sel.options.length) return;
+    sel.selectedIndex = i;
+    show($('storm').value, sel.value);
   }
 
   function drawAll() {
@@ -422,7 +468,13 @@
     bounds.push([doc.observed.lat, doc.observed.lon]);
     document.querySelectorAll('#map-toggles input').forEach((box) => toggleLayer(box.dataset.layer, box.checked));
     map.invalidateSize();
-    if (bounds.length) map.fitBounds(L.latLngBounds(bounds).pad(0.08), { animate: !reduceMotion });
+    // keep the view still while stepping through one storm's times (easier to watch it loop);
+    // fit again for a new storm, or when the storm has moved out of view
+    const here = L.latLng(doc.observed.lat, doc.observed.lon);
+    if (bounds.length && (fittedFor !== doc.storm || !map.getBounds().pad(-0.1).contains(here))) {
+      map.fitBounds(L.latLngBounds(bounds).pad(0.08), { animate: !reduceMotion });
+      fittedFor = doc.storm;
+    }
     const n = (doc.member_tracks || []).length;
     $('map').setAttribute('aria-label', `Map of ${stormName(doc)}'s observed track` +
       (n ? ` and ${n} possible paths from corrected ensemble forecasts` : '') +
@@ -608,8 +660,18 @@
     fillStorms();
     $('storm').addEventListener('change', () => show($('storm').value));
     $('time').addEventListener('change', () => show($('storm').value, $('time').value));
-    $('prev').addEventListener('click', () => { const s = $('time'); s.selectedIndex += 1; show($('storm').value, s.value); });
-    $('next').addEventListener('click', () => { const s = $('time'); s.selectedIndex -= 1; show($('storm').value, s.value); });
+    $('prev').addEventListener('click', () => step(-1));
+    $('next').addEventListener('click', () => step(1));
+    // Left/Right arrow keys step through forecast times (hold to loop). Captured before the map sees
+    // them; Shift+arrows still pan the map, and arrows keep their usual job in form fields.
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      if (e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.target.closest && e.target.closest('input, textarea, [contenteditable], select:not(#time)')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      step(e.key === 'ArrowRight' ? 1 : -1);
+    }, true);
     $('units').addEventListener('change', () => {
       unit = $('units').value;
       localStorage.setItem('circe-units', unit);
