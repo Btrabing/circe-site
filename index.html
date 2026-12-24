@@ -111,19 +111,23 @@
       <div class="card-head">
         <h2 id="ens-h">What do the ensembles say?</h2>
       </div>
-      <p class="how">Ensembles run a global model many times with small changes. Uncorrected, their storms are far too weak
-        (gray). After correction (color), the middle half of the forecasts fall in the darker band.</p>
+      <p class="how">Ensembles run a global model many times with small changes. After correction, the middle half of the
+        forecasts fall in the darker band. Uncorrected, their storms are far too weak: tick &ldquo;Uncorrected&rdquo; to
+        compare (gray).</p>
       <div class="toggles">
         <label for="ensemble">Ensemble</label>
         <select id="ensemble"></select>
         <label><input type="checkbox" id="show-traces"> Each forecast</label>
+        <label><input type="checkbox" id="show-ens-raw"> Uncorrected</label>
       </div>
       <div id="ens-chart" class="chart" role="img" aria-label="Ensemble intensity chart"></div>
       <details>
         <summary>About this chart</summary>
         <p>&ldquo;Multi-model&rdquo; combines every member of the European (ECMWF) and U.S. (GEFS)
           ensembles, counting each ensemble equally however many members it has. Each member is corrected for its
-          ensemble&rsquo;s past intensity errors and its spread is widened to match how far off these ensembles have been.</p>
+          ensemble&rsquo;s past intensity errors and its spread is widened to match how far off these ensembles have been.
+          The chart stops once fewer than half of an ensemble&rsquo;s members still have a storm to track (most have
+          weakened away), because the few that remain do not represent the ensemble.</p>
       </details>
     </section>
 
@@ -168,6 +172,6 @@
 
 <script src="vendor/leaflet-1.9.4.js?v=5a640ff863" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"></script>
 <script src="vendor/plotly-basic-2.35.2.min.js?v=cfb455d4e8" integrity="sha384-wQ3lfCxuvLfhHGiSdHF5+e3NZ1zNwEMd8/nII+K7VKChF9llO/OwOcn/aVRkB7az" charset="utf-8"></script>
-<script src="app.js?v=b5a0c98196" integrity="sha384-OyBCUzE2eX8XTpqH81VOXAO9PlWQvVb6hodrJ3A9P5LJfrQkG0NkmRyAej9LDRNj"></script>
+<script src="app.js?v=dfc5226f06" integrity="sha384-vhQNxn7Qwic8fAVbLIJBGdr5nezFpjmwpC9828H7ocuFTjz99/6ZJfldjjCcuSPD"></script>
 </body>
 </html>

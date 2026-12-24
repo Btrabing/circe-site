@@ -511,19 +511,20 @@
   }
 
   function band(x, lo, hi, color, name, group) {
-    return { x: [...x, ...x.slice().reverse()], y: [...cva(hi), ...cva(lo).reverse()], fill: 'toself',
+    return { x: [...x, ...x.slice().reverse()], y: [...cva(hi), ...cva(lo).reverse()], fill: 'toself', mode: 'lines',
       fillcolor: color, line: { width: 0 }, name, legendgroup: group, hoverinfo: 'skip', type: 'scatter' };
   }
 
   const fmtH = (h) => `${h} h, ${fmtDate(validDate(doc.time, h))}`;
   const PLOT_CONFIG = { displaylogo: false, responsive: true, modeBarButtonsToRemove: ['lasso2d', 'select2d'] };
 
-  function verificationTrace() {
+  function verificationTrace(markers = true) {
     if (!(doc.verification && doc.verification.time.length)) return null;
     const t0 = toDate(doc.time).getTime();
     const hrs = doc.verification.time.map((t) => (toDate(t).getTime() - t0) / 3600e3);
     return { x: [0, ...hrs], y: cva([doc.observed.vmax, ...doc.verification.vmax]), name: 'What actually happened',
-      mode: 'lines+markers', type: 'scatter', line: { color: css('--best'), width: 2.5 }, marker: { size: 5 },
+      mode: markers ? 'lines+markers' : 'lines', type: 'scatter', line: { color: css('--best'), width: 2.5 },
+      marker: { size: 5 },
       hovertemplate: `observed %{y:.0f} ${U().name}<extra></extra>` };
   }
 
@@ -594,28 +595,30 @@
     }
     if ($('ens-chart').querySelector('.empty')) $('ens-chart').innerHTML = '';   // never wipe a live plot
     const H = e.hours;
+    const showRaw = $('show-ens-raw').checked;   // uncorrected members: off unless the reader asks
     let ymax = 0;
-    [e.raw['90'], e.ibus['90']].forEach((a) => a.forEach((v) => { if (ok(v)) ymax = Math.max(ymax, v); }));
-    const traces = [
+    (showRaw ? [e.raw['90'], e.ibus['90']] : [e.ibus['90']])
+      .forEach((a) => a.forEach((v) => { if (ok(v)) ymax = Math.max(ymax, v); }));
+    const traces = showRaw ? [
       band(H, e.raw['10'], e.raw['90'], css('--raw-band'), 'Uncorrected, middle 80%', 'raw'),
       { x: H, y: cva(e.raw['50']), name: 'Uncorrected, middle', mode: 'lines', type: 'scatter', legendgroup: 'raw',
         line: { color: css('--raw'), width: 2, dash: 'dash' }, hovertemplate: 'uncorrected %{y:.0f}<extra></extra>' },
-      band(H, e.ibus['10'], e.ibus['90'], css('--ibus-band'), 'Corrected, middle 80%', 'ibus'),
-      band(H, e.ibus['25'], e.ibus['75'], css('--ibus-band'), 'Corrected, middle 50%', 'ibus'),
-    ];
+    ] : [];
+    traces.push(band(H, e.ibus['10'], e.ibus['90'], css('--ibus-band'), 'Corrected, middle 80%', 'ibus'),
+      band(H, e.ibus['25'], e.ibus['75'], css('--ibus-band'), 'Corrected, middle 50%', 'ibus'));
     if ($('show-traces').checked && e.traces) {
       Object.entries(e.traces).forEach(([m, y]) => traces.push({ x: H, y: cva(y), mode: 'lines', type: 'scatter',
         showlegend: false, line: { color: css('--ibus'), width: 0.6 }, opacity: 0.4, hoverinfo: 'skip', name: m }));
     }
     traces.push({ x: H, y: cva(e.ibus['50']), name: 'Corrected, middle', mode: 'lines', type: 'scatter',
       legendgroup: 'ibus', line: { color: css('--ibus'), width: 3.5 }, hovertemplate: 'corrected %{y:.0f}<extra></extra>' });
-    const ver = verificationTrace();
+    const ver = verificationTrace(false);
     if (ver) { traces.push(ver); doc.verification.vmax.forEach((v) => { if (ok(v)) ymax = Math.max(ymax, v); }); }
     Plotly.react('ens-chart', traces, baseLayout('Sustained wind', ymax), PLOT_CONFIG);
     const i72 = H.indexOf(72);
     $('ens-chart').setAttribute('aria-label', `${name} ensemble intensity chart. At 72 hours the corrected forecasts are ` +
-      `centered on ${wu(e.ibus['50'][i72])} (middle half ${w(e.ibus['25'][i72])} to ${wu(e.ibus['75'][i72])}); ` +
-      `uncorrected they are centered on ${wu(e.raw['50'][i72])}.`);
+      `centered on ${wu(e.ibus['50'][i72])} (middle half ${w(e.ibus['25'][i72])} to ${wu(e.ibus['75'][i72])})` +
+      (showRaw ? `; uncorrected they are centered on ${wu(e.raw['50'][i72])}.` : '.'));
   }
 
   // ---------------------------------------------------------------------------------- table
@@ -680,6 +683,7 @@
     $('show-raw').addEventListener('change', drawIntensity);
     $('show-aids').addEventListener('change', drawIntensity);
     $('show-traces').addEventListener('change', drawEnsemble);
+    $('show-ens-raw').addEventListener('change', drawEnsemble);
     $('ensemble').addEventListener('change', () => { ensPicked = $('ensemble').value; drawEnsemble(); });
     dark.addEventListener('change', () => { setTiles(); if (doc) drawAll(); });
     const [storm, time] = location.hash.slice(1).split('/');
