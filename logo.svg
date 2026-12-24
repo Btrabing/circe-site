@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="CIRCE logo">
+  <title>CIRCE</title>
+  <rect width="100" height="100" rx="20" fill="#0f1b2d"/>
+  <path d="M80.4 25 A42 42 0 1 0 80.4 75" fill="none" stroke="#fed976" stroke-width="9" stroke-linecap="round"/>
+  <path d="M72.5 32 A30 30 0 1 0 72.5 68" fill="none" stroke="#fd8d3c" stroke-width="9" stroke-linecap="round"/>
+  <path d="M64.6 39 A18 18 0 1 0 64.6 61" fill="none" stroke="#e31a1c" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="50" cy="50" r="5" fill="#ffffff"/>
+</svg>

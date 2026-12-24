@@ -66,7 +66,8 @@ a { color: var(--accent); }
   padding: 10px 20px; background: var(--card); border-bottom: 1px solid var(--line);
   position: sticky; top: 0; z-index: 2000;  /* above Leaflet controls (1000) */
 }
-.brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand .logo { width: 36px; height: 36px; flex: none; }
 .brand h1 { margin: 0; font-size: 22px; letter-spacing: 0.06em; }
 .tag { margin: 0; color: var(--muted); font-size: 14px; }
 .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px;
@@ -171,6 +172,9 @@ footer dd { margin: 2px 0 0 0; }
 .leaflet-tooltip-top:before { border-top-color: var(--card); }
 .point-tip { white-space: normal; width: 270px; line-height: 1.4; }
 .point-info { margin: 8px 0 0; font-size: 14px; color: var(--muted); min-height: 1.4em; }
+.map-sources { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+.tag .author { margin-left: 8px; color: var(--muted); font-size: 13px; }
+.tag .author:hover { color: inherit; }
 
 @media (max-width: 1000px) {
   .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "map" "int" "ens" "tab"; }

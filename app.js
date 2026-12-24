@@ -24,6 +24,7 @@
     WP: 'Western Pacific', IO: 'North Indian Ocean', SH: 'Southern Hemisphere' };
   const OVERVIEW = [[0, -180], [50, -10]];   // Atlantic and eastern/central Pacific
   const ENS_NAMES = { EPS: 'European (ECMWF)', GEFS: 'U.S. (GEFS)' };
+  let ensPicked = null;             // the ensemble the reader chose; until then the multi-model ensemble
 
   // Category scales (thresholds in kt, highest first): [kt, long name, short name]
   const SAFFIR = [[137, 'Category 5 hurricane', 'Cat 5'], [113, 'Category 4 hurricane', 'Cat 4'],
@@ -253,8 +254,9 @@
         (${esc(catText(d3.v, doc.basin))}).</p>`);
     }
     if (doc.p34) {
+      const nEns = (doc.p34.sources || []).length;
       parts.push(`<p>The map shows where winds of ${wu(34)} or more could reach in the next 5 days, from
-        ${doc.p34.members} corrected ensemble forecasts.</p>`);
+        ${doc.p34.members} corrected ensemble forecasts${nEns > 1 ? ` (the multi-model ensemble of ${nEns} ensembles)` : ''}.</p>`);
     }
     $('headline').innerHTML = parts.join('');
   }
@@ -324,6 +326,16 @@
     return null;
   }
 
+  function mapSources() {
+    const s = (doc.p34 && doc.p34.sources) || [];
+    if (!s.length) return '';
+    const parts = s.map((x) => `${ENS_NAMES[x.ensemble] || x.ensemble} (${x.members} forecasts)`);
+    const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+    return s.length > 1
+      ? `Multi-model ensemble: ${list}, each ensemble counted equally.`
+      : `${list}; no other ensemble had a forecast for this time.`;
+  }
+
   function pointText(c) {
     const [, , p, early, worst] = c;
     const lines = [`<strong>${p}%</strong> chance of tropical-storm-force winds (${wu(34)} or more) in the next 5 days`];
@@ -332,7 +344,7 @@
       ? `Earliest reasonable arrival: <strong>${esc(fmtShort(validDate(doc.time, early)))}</strong> (${early} h)`
       : 'Earliest reasonable arrival: none (chance under 10%)');
     lines.push(worst >= 34
-      ? `Reasonable worst case: <strong>${wu(worst)}</strong>${category(worst, doc.basin) ? ` (${esc(catText(worst, doc.basin))})` : ''}`
+      ? `Reasonable worst case (1 in 20): <strong>${wu(worst)}</strong>${category(worst, doc.basin) ? ` (${esc(catText(worst, doc.basin))})` : ''}`
       : 'Reasonable worst case: below tropical-storm force');
     return lines.join('<br>');
   }
@@ -358,6 +370,7 @@
     Object.values(layers).forEach((g) => g.clearLayers());
     cellIndex = new Map();
     if (pointTip) map.closeTooltip(pointTip);
+    $('map-sources').textContent = doc.p34 ? `Models used: ${mapSources()}` : '';
     $('point-info').innerHTML = doc.p34 ? 'Point at (or tap) the shaded area to see the chance of tropical-storm-force ' +
       'winds there, when they could first arrive, and how strong they could get.' : '';
     const bounds = [];
@@ -505,13 +518,12 @@
   function fillEnsembles() {
     const sel = $('ensemble');
     const names = Object.keys(doc.ensembles || {});
-    const keep = sel.value;
     sel.innerHTML = names.map((n) => {
       const e = doc.ensembles[n];
       const what = n === MULTI ? `Multi-model (all ${e.members})` : `${ENS_NAMES[n] || n}, ${e.members}`;
       return `<option value="${esc(n)}">${esc(what)}</option>`;
     }).join('');
-    if (names.includes(keep)) sel.value = keep;
+    sel.value = names.includes(ensPicked) ? ensPicked : names.includes(MULTI) ? MULTI : (names[0] || '');
     sel.disabled = !names.length;
     $('show-traces').disabled = !names.length;
     // the public files have no per-aid or per-member intensities: hide the toggles that need them
@@ -606,7 +618,7 @@
     $('show-raw').addEventListener('change', drawIntensity);
     $('show-aids').addEventListener('change', drawIntensity);
     $('show-traces').addEventListener('change', drawEnsemble);
-    $('ensemble').addEventListener('change', drawEnsemble);
+    $('ensemble').addEventListener('change', () => { ensPicked = $('ensemble').value; drawEnsemble(); });
     dark.addEventListener('change', () => { setTiles(); if (doc) drawAll(); });
     const [storm, time] = location.hash.slice(1).split('/');
     const known = index.storms.some((x) => x.storm === storm);

@@ -8,15 +8,18 @@
   <!-- Content security policy: scripts, styles and data only from this site; map tiles from Esri only. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://server.arcgisonline.com; connect-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/leaflet-1.9.4.css?v=ec929f1100" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H">
-  <link rel="stylesheet" href="style.css?v=b00254f33b" integrity="sha384-Mp1EuW/ELDRU6Z48EV+Tb1YPDhDJrkdDKu7oJoCByQXixxi1I2XYRYYy6UtTDWJu">
+  <link rel="stylesheet" href="style.css?v=f01eb7ac9b" integrity="sha384-9c9PEbkKTYYk8xLW6b82HCiN1piBPv2XY7bMIL8aYgN05L57IpersnYwh5/z6azN">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the forecast</a>
 <header class="bar">
   <div class="brand">
+    <img class="logo" src="logo.svg" alt="" width="36" height="36">
     <h1>CIRCE</h1>
-    <p class="tag">Hurricane intensity and wind guidance <span class="pill">Experimental</span></p>
+    <p class="tag">Hurricane intensity and wind guidance <span class="pill">Experimental</span>
+      <a class="author" href="https://btrabing.github.io/" rel="author">by Ben Trabing</a></p>
   </div>
   <nav class="controls" aria-label="Choose a storm, forecast time and units">
     <label for="storm">Storm</label>
@@ -65,17 +68,19 @@
         <div id="no-active" class="map-overlay" role="status" hidden>No active tropical cyclones</div>
       </div>
       <div class="legend" id="p34-legend"></div>
+      <p id="map-sources" class="map-sources"></p>
       <p id="point-info" class="point-info" aria-live="polite"></p>
       <details>
         <summary>About this map</summary>
         <p>Each ensemble forecast (from the European and U.S. global models) gives one possible path, strength and
           size for the storm. CIRCE corrects each one for the errors these models have made in past storms: their
           intensity, the size of their tropical-storm-force wind field, and how often they lose a storm too early.
-          The shading is the fraction of corrected forecasts that bring winds of 34 knots (39 mph, 63 km/h) or more
-          to each spot within 5 days.</p>
+          The shading is the chance, from the corrected forecasts of the multi-model ensemble, of winds of 34 knots
+          (39 mph, 63 km/h) or more at each spot within 5 days. Each ensemble counts equally however many forecasts
+          it has; the line under the map lists the ensembles used.</p>
         <p>Point at the map for details. The <strong>earliest reasonable arrival</strong> is the time by which 1 in 10
           forecasts bring tropical-storm-force winds to that spot: prepare before then. The <strong>reasonable worst
-          case</strong> is the peak sustained wind that only 1 in 10 forecasts exceed there. It comes from each
+          case</strong> is the peak sustained wind that only 1 in 20 forecasts exceed there. It comes from each
           forecast&rsquo;s strength and wind field size with a typical wind profile, so treat it as a rough guide;
           gusts are stronger.</p>
       </details>
@@ -155,7 +160,7 @@
       <a href="https://www.ecmwf.int/en/forecasts/datasets/open-data">ECMWF open data</a> (licence
       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), corrected and combined by CIRCE. ECMWF
       and NOAA have not reviewed these products and accept no liability for them.</p>
-    <p class="copy">&copy; 2026 Ben Trabing. All rights reserved. The forecasts and data on this site may not be
+    <p class="copy">&copy; 2026 <a href="https://btrabing.github.io/" rel="author">Ben Trabing</a>. All rights reserved. The forecasts and data on this site may not be
       copied, redistributed or used to train or rebuild other models without written permission. Source data stay
       under their own terms.</p>
   </footer>
@@ -163,6 +168,6 @@
 
 <script src="vendor/leaflet-1.9.4.js?v=5a640ff863" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"></script>
 <script src="vendor/plotly-basic-2.35.2.min.js?v=cfb455d4e8" integrity="sha384-wQ3lfCxuvLfhHGiSdHF5+e3NZ1zNwEMd8/nII+K7VKChF9llO/OwOcn/aVRkB7az" charset="utf-8"></script>
-<script src="app.js?v=98b9f2968d" integrity="sha384-fv6k1wxd2JeOK+oYMT7WB68uAhZpYBW7nQduBaeYF4zY4IUecBIu44WgVSkbmXA2"></script>
+<script src="app.js?v=1559f9e7d4" integrity="sha384-YuFwmCuwl4AGXM7RfTK7fs466p1t+qRM3f11GzIJ0mAMMCBnWjaLbZLESaK1Nw++"></script>
 </body>
 </html>
