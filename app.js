@@ -510,7 +510,13 @@
     };
   }
 
-  function band(x, lo, hi, color, name, group) {
+  function band(x0, lo0, hi0, color, name, group) {
+    // one closed outline along the top and back along the bottom; hours missing either edge (a forecast
+    // that ends early) are left out, since a gap inside the outline splits the fill into pieces
+    const keep = x0.map((_, i) => ok(lo0[i]) && ok(hi0[i]));
+    const x = x0.filter((_, i) => keep[i]);
+    const lo = lo0.filter((_, i) => keep[i]);
+    const hi = hi0.filter((_, i) => keep[i]);
     return { x: [...x, ...x.slice().reverse()], y: [...cva(hi), ...cva(lo).reverse()], fill: 'toself', mode: 'lines',
       fillcolor: color, line: { width: 0 }, name, legendgroup: group, hoverinfo: 'skip', type: 'scatter' };
   }
